@@ -7,59 +7,97 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
-  <header class="topbar">
-    <h1>Chat Mitra — Admin Console</h1>
-    <div>
-      <button onclick="loadDashboard()" class="btn-secondary">Refresh</button>
-      <button onclick="logout()" class="btn-danger">Logout</button>
+  <aside class="sidebar">
+    <div class="sidebar-brand"><span class="brand-mark small">CM</span><span>Chat Mitra</span></div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-scroll="overview"><span>⌂</span> Overview</button>
+      <button class="nav-item" data-scroll="reports"><span>⚑</span> Reports</button>
+      <button class="nav-item" data-scroll="restrictions"><span>⊘</span> Restrictions</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-avatar">A</div>
+      <div><strong>Administrator</strong><small>Safety team</small></div>
+      <button class="icon-button" onclick="logout()" title="Logout" aria-label="Logout">↗</button>
     </div>
-  </header>
+  </aside>
 
-  <main class="container">
-    <section class="stats-grid">
-      <div class="card">
-        <span>Total Reports</span>
-        <h2 id="statReports">0</h2>
+  <main class="dashboard-main">
+    <header class="dashboard-header" id="overview">
+      <div>
+        <p class="eyebrow">Trust & Safety</p>
+        <h1>Good <span id="dayPeriod">morning</span></h1>
+        <p id="todayDate">Community safety overview</p>
       </div>
-      <div class="card">
-        <span>Active Restrictions</span>
-        <h2 id="statRestrictions">0</h2>
+      <div class="header-actions">
+        <span class="live-status"><i></i> Live data</span>
+        <button class="button secondary" id="refreshButton" onclick="loadDashboard(true)">↻ <span>Refresh</span></button>
       </div>
-      <div class="card">
-        <span>Total Blocks</span>
-        <h2 id="statBlocks">0</h2>
+    </header>
+
+    <section class="stats-grid" aria-label="Dashboard statistics">
+      <article class="stat-card lavender">
+        <div class="stat-icon">⚑</div>
+        <div><span>Total reports</span><strong id="statReports">0</strong></div>
+        <span class="trend">Community activity</span>
+      </article>
+      <article class="stat-card mint">
+        <div class="stat-icon">⊘</div>
+        <div><span>Active restrictions</span><strong id="statRestrictions">0</strong></div>
+        <span class="trend">Currently enforced</span>
+      </article>
+      <article class="stat-card peach">
+        <div class="stat-icon">▣</div>
+        <div><span>Total blocks</span><strong id="statBlocks">0</strong></div>
+        <span class="trend">All-time actions</span>
+      </article>
+    </section>
+
+    <section class="panel" id="reports">
+      <div class="panel-header">
+        <div><p class="eyebrow">Moderation queue</p><h2>Incoming reports</h2></div>
+        <div class="panel-tools">
+          <label class="search-box"><span>⌕</span><input id="reportSearch" type="search" placeholder="Search reports" /></label>
+          <select id="reportStatus" class="filter-select" aria-label="Filter report status">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reported user</th><th>Reason / message</th><th>Status</th><th>Received</th><th class="align-right">Action</th></tr></thead>
+          <tbody id="reportsTable"></tbody>
+        </table>
       </div>
     </section>
 
-    <section class="panel">
-      <h3>Incoming Reports</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Reported User</th>
-            <th>Reason / Message</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="reportsTable"></tbody>
-      </table>
-    </section>
-
-    <section class="panel">
-      <h3>Active Restrictions</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>User ID</th>
-            <th>Reason</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="restrictionsTable"></tbody>
-      </table>
+    <section class="panel" id="restrictions">
+      <div class="panel-header">
+        <div><p class="eyebrow">Safety controls</p><h2>Active restrictions</h2></div>
+        <label class="search-box"><span>⌕</span><input id="restrictionSearch" type="search" placeholder="Search users" /></label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User ID</th><th>Reason</th><th>Restricted</th><th class="align-right">Action</th></tr></thead>
+          <tbody id="restrictionsTable"></tbody>
+        </table>
+      </div>
     </section>
   </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-icon">⊘</div>
+      <h2 id="modalTitle">Confirm action</h2>
+      <p id="modalMessage"></p>
+      <div class="modal-actions">
+        <button class="button secondary" id="modalCancel">Cancel</button>
+        <button class="button danger" id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
 
   <script src="admin.js"></script>
 </body>

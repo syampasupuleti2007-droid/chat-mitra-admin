@@ -7,15 +7,37 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body class="login-body">
-  <div class="login-card">
-    <h2>Chat Mitra Admin</h2>
-    <p>Moderator & Safety Control Panel</p>
-    <form id="loginForm">
-      <input type="password" id="adminPass" placeholder="Enter Admin Secret Key" required />
-      <button type="submit">Unlock Panel</button>
-    </form>
-    <p id="loginError" class="error-text"></p>
-  </div>
+  <section class="login-visual" aria-hidden="true">
+    <div class="brand-mark">CM</div>
+    <div>
+      <p class="eyebrow">Chat Mitra</p>
+      <h1>Trust & Safety<br />Command Center</h1>
+      <p>Review reports, manage restrictions, and keep the community safe.</p>
+    </div>
+  </section>
+
+  <main class="login-main">
+    <div class="login-card">
+      <div class="login-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>
+      </div>
+      <p class="eyebrow">Administrator access</p>
+      <h2>Welcome back</h2>
+      <p class="login-subtitle">Enter your secret key to open the dashboard.</p>
+      <form id="loginForm">
+        <label for="adminPass">Secret key</label>
+        <div class="password-wrap">
+          <input type="password" id="adminPass" placeholder="Enter admin secret key" autocomplete="current-password" required />
+          <button type="button" class="password-toggle" id="passwordToggle" aria-label="Show secret key">Show</button>
+        </div>
+        <button type="submit" class="login-button" id="loginButton">
+          <span>Sign in</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </form>
+      <p id="loginError" class="error-text" role="alert"></p>
+    </div>
+  </main>
   <script src="admin.js"></script>
 </body>
 </html>

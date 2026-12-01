@@ -3,19 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chat Mitra — Admin Login</title>
+  <meta http-equiv="refresh" content="0; url=login.html" />
+  <title>Chat Mitra — Admin</title>
   <link rel="stylesheet" href="admin.css" />
 </head>
-<body class="login-body">
-  <div class="login-card">
-    <h2>Chat Mitra Admin</h2>
-    <p>Moderator & Safety Control Panel</p>
-    <form id="loginForm">
-      <input type="password" id="adminPass" placeholder="Enter Admin Secret Key" required />
-      <button type="submit">Unlock Panel</button>
-    </form>
-    <p id="loginError" class="error-text"></p>
-  </div>
-  <script src="admin.js"></script>
+<body>
+  <script>
+    window.location.replace(localStorage.getItem("mitra_admin_token") ? "dashboard.html" : "login.html");
+  </script>
 </body>
 </html>
