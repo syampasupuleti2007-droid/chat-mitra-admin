@@ -1,6 +1,8 @@
 const API_BASE = "https://mitra-meet-chat-connect-1.onrender.com";
 let dashboardData = null;
 let pendingAction = null;
+let reportPage = 1;
+const REPORT_PAGE_SIZE = 8;
 
 function escapeHTML(value) {
   return String(value ?? "")
@@ -96,30 +98,38 @@ function renderReports(reports) {
       && (status === "all" || reportStatus === status);
   });
 
+  const pageCount = Math.max(1, Math.ceil(filtered.length / REPORT_PAGE_SIZE));
+  reportPage = Math.min(reportPage, pageCount);
+  const pageItems = filtered.slice((reportPage - 1) * REPORT_PAGE_SIZE, reportPage * REPORT_PAGE_SIZE);
+
   if (!filtered.length) {
     body.innerHTML = '<tr class="empty-row"><td colspan="5">No reports match your filters</td></tr>';
-    return;
+  } else {
+    body.innerHTML = pageItems.map((report) => {
+      const userId = report.reportedUser || report.targetId || "Unknown";
+      const reason = report.reason || report.message || "-";
+      const reportStatus = report.status || "pending";
+      const isResolved = String(reportStatus).toLowerCase() === "resolved";
+      return `
+        <tr>
+          <td><strong>${escapeHTML(userId)}</strong></td>
+          <td class="reason-cell" title="${escapeHTML(reason)}">${escapeHTML(reason)}</td>
+          <td><span class="status ${escapeHTML(reportStatus)}">${escapeHTML(reportStatus)}</span></td>
+          <td>${escapeHTML(formatDate(report.createdAt || report.created_at || report.timestamp))}</td>
+          <td class="align-right">
+            ${isResolved ? '<span class="status resolved">Handled</span>' : `
+              <button class="action-button restrict-button" data-restrict-user="${escapeHTML(userId)}"
+                data-reason="${escapeHTML(reason)}" data-report-id="${escapeHTML(report._id || "")}">Restrict</button>
+            `}
+          </td>
+        </tr>`;
+    }).join("");
   }
 
-  body.innerHTML = filtered.map((report) => {
-    const userId = report.reportedUser || report.targetId || "Unknown";
-    const reason = report.reason || report.message || "-";
-    const reportStatus = report.status || "pending";
-    const isResolved = String(reportStatus).toLowerCase() === "resolved";
-    return `
-      <tr>
-        <td><strong>${escapeHTML(userId)}</strong></td>
-        <td class="reason-cell" title="${escapeHTML(reason)}">${escapeHTML(reason)}</td>
-        <td><span class="status ${escapeHTML(reportStatus)}">${escapeHTML(reportStatus)}</span></td>
-        <td>${escapeHTML(formatDate(report.createdAt || report.created_at || report.timestamp))}</td>
-        <td class="align-right">
-          ${isResolved ? '<span class="status resolved">Handled</span>' : `
-            <button class="action-button restrict-button" data-restrict-user="${escapeHTML(userId)}"
-              data-reason="${escapeHTML(reason)}" data-report-id="${escapeHTML(report._id || "")}">Restrict</button>
-          `}
-        </td>
-      </tr>`;
-  }).join("");
+  document.getElementById("reportCount").textContent = `${filtered.length} report${filtered.length === 1 ? "" : "s"}`;
+  document.getElementById("reportPage").textContent = `Page ${reportPage} of ${pageCount}`;
+  document.getElementById("reportPrevious").disabled = reportPage <= 1;
+  document.getElementById("reportNext").disabled = reportPage >= pageCount;
 }
 
 function renderRestrictions(restrictions) {
@@ -149,6 +159,55 @@ function renderRestrictions(restrictions) {
   `).join("");
 }
 
+function renderActivity(reports, restrictions) {
+  const list = document.getElementById("activityList");
+  if (!list) return;
+  const items = [
+    ...reports.map((report) => ({
+      title: `Report for ${report.reportedUser || report.targetId || "Unknown user"}`,
+      detail: report.reason || report.message || "Community report",
+      time: report.createdAt || report.created_at || report.timestamp,
+      icon: "⚑",
+    })),
+    ...restrictions.map((item) => ({
+      title: `Restriction active`,
+      detail: item.userId || "Unknown user",
+      time: item.createdAt || item.created_at || item.timestamp,
+      icon: "⊘",
+    })),
+  ].sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0)).slice(0, 5);
+
+  list.innerHTML = items.length ? items.map((item) => `
+    <div class="activity-item">
+      <div class="activity-dot">${item.icon}</div>
+      <div><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.detail)}</small></div>
+      <time>${escapeHTML(formatDate(item.time))}</time>
+    </div>
+  `).join("") : '<div class="empty-row"><td>No recent activity</td></div>';
+}
+
+function exportReports() {
+  const reports = dashboardData?.reports || [];
+  if (!reports.length) return showToast("No report data to export");
+  const rows = [
+    ["Reported User", "Reason", "Status", "Received"],
+    ...reports.map((report) => [
+      report.reportedUser || report.targetId || "Unknown",
+      report.reason || report.message || "-",
+      report.status || "pending",
+      formatDate(report.createdAt || report.created_at || report.timestamp),
+    ]),
+  ];
+  const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `chat-mitra-reports-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("Reports exported");
+}
+
 async function loadDashboard(manual = false) {
   const token = getToken();
   if (!token) {
@@ -172,10 +231,22 @@ async function loadDashboard(manual = false) {
     document.getElementById("statReports").textContent = data.stats?.totalReports ?? data.reports?.length ?? 0;
     document.getElementById("statRestrictions").textContent = data.stats?.activeRestrictions ?? data.restrictions?.length ?? 0;
     document.getElementById("statBlocks").textContent = data.stats?.totalBlocks ?? 0;
+    const reports = data.reports || [];
+    const pending = reports.filter((report) => String(report.status || "pending").toLowerCase() === "pending").length;
+    document.getElementById("statPending").textContent = pending;
+    document.getElementById("lastUpdate").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("apiStatus").textContent = "Connected";
+    document.getElementById("apiStatus").style.color = "var(--success)";
     renderReports(data.reports || []);
     renderRestrictions(data.restrictions || []);
+    renderActivity(data.reports || [], data.restrictions || []);
     if (manual) showToast("Dashboard refreshed");
   } catch {
+    const apiStatus = document.getElementById("apiStatus");
+    if (apiStatus) {
+      apiStatus.textContent = "Unavailable";
+      apiStatus.style.color = "var(--danger)";
+    }
     showToast("Unable to load dashboard data");
   } finally {
     if (refreshButton) refreshButton.disabled = false;
@@ -233,9 +304,31 @@ if (document.getElementById("reportsTable")) {
     weekday: "long", month: "long", day: "numeric",
   });
 
-  document.getElementById("reportSearch")?.addEventListener("input", () => renderReports(dashboardData?.reports || []));
-  document.getElementById("reportStatus")?.addEventListener("change", () => renderReports(dashboardData?.reports || []));
+  document.getElementById("reportSearch")?.addEventListener("input", () => {
+    reportPage = 1;
+    renderReports(dashboardData?.reports || []);
+  });
+  document.getElementById("reportStatus")?.addEventListener("change", () => {
+    reportPage = 1;
+    renderReports(dashboardData?.reports || []);
+  });
   document.getElementById("restrictionSearch")?.addEventListener("input", () => renderRestrictions(dashboardData?.restrictions || []));
+  document.getElementById("exportButton")?.addEventListener("click", exportReports);
+  document.getElementById("reportPrevious")?.addEventListener("click", () => {
+    reportPage = Math.max(1, reportPage - 1);
+    renderReports(dashboardData?.reports || []);
+  });
+  document.getElementById("reportNext")?.addEventListener("click", () => {
+    reportPage += 1;
+    renderReports(dashboardData?.reports || []);
+  });
+
+  const themeToggle = document.getElementById("themeToggle");
+  if (localStorage.getItem("mitra_admin_theme") === "dark") document.body.classList.add("dark-theme");
+  themeToggle?.addEventListener("click", () => {
+    const dark = document.body.classList.toggle("dark-theme");
+    localStorage.setItem("mitra_admin_theme", dark ? "dark" : "light");
+  });
 
   document.addEventListener("click", (event) => {
     const restrictButton = event.target.closest("[data-restrict-user]");

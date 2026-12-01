@@ -30,6 +30,8 @@
       </div>
       <div class="header-actions">
         <span class="live-status"><i></i> Live data</span>
+        <button class="icon-button theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
+        <button class="button secondary" id="exportButton">⇩ <span>Export</span></button>
         <button class="button secondary" id="refreshButton" onclick="loadDashboard(true)">↻ <span>Refresh</span></button>
       </div>
     </header>
@@ -49,6 +51,34 @@
         <div class="stat-icon">▣</div>
         <div><span>Total blocks</span><strong id="statBlocks">0</strong></div>
         <span class="trend">All-time actions</span>
+      </article>
+      <article class="stat-card sky">
+        <div class="stat-icon">◷</div>
+        <div><span>Pending review</span><strong id="statPending">0</strong></div>
+        <span class="trend">Needs attention</span>
+      </article>
+    </section>
+
+    <section class="insight-grid" aria-label="Dashboard insights">
+      <article class="panel activity-panel">
+        <div class="panel-header compact">
+          <div><p class="eyebrow">Live feed</p><h2>Recent activity</h2></div>
+        </div>
+        <div class="activity-list" id="activityList"></div>
+      </article>
+      <article class="panel health-panel">
+        <div class="panel-header compact">
+          <div><p class="eyebrow">System</p><h2>Protection health</h2></div>
+          <span class="health-badge">Operational</span>
+        </div>
+        <div class="health-content">
+          <div class="health-ring"><strong id="healthScore">100</strong><span>%</span></div>
+          <div class="health-details">
+            <p><span>API connection</span><strong id="apiStatus">Connected</strong></p>
+            <p><span>Auto-refresh</span><strong>60 sec</strong></p>
+            <p><span>Last update</span><strong id="lastUpdate">Just now</strong></p>
+          </div>
+        </div>
       </article>
     </section>
 
@@ -70,6 +100,14 @@
           <tbody id="reportsTable"></tbody>
         </table>
       </div>
+      <footer class="table-footer">
+        <span id="reportCount">0 reports</span>
+        <div class="pagination">
+          <button id="reportPrevious" class="page-button" aria-label="Previous page">‹</button>
+          <span id="reportPage">Page 1</span>
+          <button id="reportNext" class="page-button" aria-label="Next page">›</button>
+        </div>
+      </footer>
     </section>
 
     <section class="panel" id="restrictions">
